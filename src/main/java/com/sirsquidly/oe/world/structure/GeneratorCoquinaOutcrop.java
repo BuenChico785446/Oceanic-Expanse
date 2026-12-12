@@ -13,6 +13,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.IChunkProvider;
@@ -79,6 +80,18 @@ public class GeneratorCoquinaOutcrop implements IWorldGenerator
 					Template template = manager.get(mcServer, location);
 					
 					BlockPos size = template.getSize();
+
+					// Rotated templates extend towards negative coordinates, so keep them inside the 2x2 chunks that are safe to populate
+					int areaMinX = chunkX << 4;
+					int areaMinZ = chunkZ << 4;
+					BlockPos cornerA = Template.transformedBlockPos(placementsettings, BlockPos.ORIGIN);
+					BlockPos cornerB = Template.transformedBlockPos(placementsettings, size.add(-1, -1, -1));
+					int minX = areaMinX - Math.min(cornerA.getX(), cornerB.getX());
+					int maxX = areaMinX + 31 - Math.max(cornerA.getX(), cornerB.getX());
+					int minZ = areaMinZ - Math.min(cornerA.getZ(), cornerB.getZ());
+					int maxZ = areaMinZ + 31 - Math.max(cornerA.getZ(), cornerB.getZ());
+					if (minX > maxX || minZ > maxZ) continue;
+					pos = world.getHeight(new BlockPos(MathHelper.clamp(pos.getX(), minX, maxX), 0, MathHelper.clamp(pos.getZ(), minZ, maxZ)));
 
 					/* Grabs the lowest Y block from around the middle of the structure, for snapping to the floor. Just need the middle, because no need to check each corner, it's cooler for overhangs and such.*/
 					BlockPos placeCheck = pos.add(Template.transformedBlockPos(placementsettings, new BlockPos(size.getX() / 2, 0, size.getZ() / 2)));
